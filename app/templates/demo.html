@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Business App State — BrowserFlow Demo Target</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body style="overflow:auto;">
+  <div class="spatial-backdrop" aria-hidden="true">
+    <div class="spatial-dot-grid"></div>
+    <div class="spatial-noise"></div>
+  </div>
+  <header class="topbar" data-run-state="idle">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle class="brand-orbit" cx="18" cy="18" r="14" stroke-opacity="0.45" />
+            <rect x="11" y="11" width="14" height="14" rx="2" />
+            <path d="M11 16h14M16 11v14" />
+          </svg>
+        </div>
+        <div>
+          <h1>Business App State (Live Target)</h1>
+          <p class="subtitle">Real SQLite application tables manipulated by intent-native App Actions &amp; workflows.</p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <span class="signal-pill" data-state="succeeded">
+          <span class="signal-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Live SQLite Store</span>
+        </span>
+        <button id="reset-demo-btn" type="button" class="btn btn-secondary">Reset Workspace Data</button>
+        <a href="/studio" class="btn btn-primary" style="text-decoration:none;">Open Studio</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="demo-main">
+    <section class="demo-card">
+      <div class="card-header">
+        <h2>Payments Ledger (<code>demo_payments</code>)</h2>
+        <span id="fault-status-badge" class="badge">Faults: off</span>
+      </div>
+      <div class="markdown-body" style="border:none;padding:0;background:transparent;">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Customer</th>
+              <th>Order / Ref</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Month</th>
+              <th>Retries</th>
+              <th>Failure / Error</th>
+            </tr>
+          </thead>
+          <tbody id="payments-tbody"></tbody>
+        </table>
+      </div>
+      <form id="add-payment-form" class="demo-form">
+        <div><label>Customer</label><input id="np-customer" type="text" placeholder="Globex Inc" required /></div>
+        <div><label>Amount ($)</label><input id="np-amount" type="number" step="0.01" value="499.00" required /></div>
+        <div><label>Status</label><select id="np-status"><option value="failed">failed</option><option value="succeeded">succeeded</option></select></div>
+        <div><label>Month</label><input id="np-month" type="text" placeholder="last_month or YYYY-MM" value="last_month" /></div>
+        <div><label>Failure Reason</label><input id="np-reason" type="text" placeholder="card_declined: velocity limit" /></div>
+        <button type="submit" class="btn btn-primary btn-small">Add Payment</button>
+      </form>
+      <form id="fault-form" class="demo-form" style="grid-template-columns:1fr 140px auto auto;">
+        <div>
+          <label for="fault-type-select">Fault Injection (Owner Only)</label>
+          <select id="fault-type-select">
+            <option value="">None (disabled)</option>
+            <option value="gateway_timeout">gateway_timeout (retryable)</option>
+            <option value="db_locked">db_locked (retryable)</option>
+            <option value="missing_data">missing_data (triggers replan)</option>
+          </select>
+        </div>
+        <div>
+          <label for="fault-count-input">Fail Next N Calls</label>
+          <input id="fault-count-input" type="number" min="0" max="10" value="1" />
+        </div>
+        <button type="submit" class="btn btn-secondary btn-small">Apply Fault</button>
+        <button type="button" id="clear-fault-btn" class="btn btn-ghost btn-small">Clear</button>
+      </form>
+    </section>
+
+    <div class="grid-2">
+      <section class="demo-card">
+        <h2>Customers (<code>customers</code>)</h2>
+        <div class="markdown-body" style="border:none;padding:0;background:transparent;">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Tier</th><th>Risk</th></tr></thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="demo-card">
+        <h2>Refunds Ledger (<code>refunds</code>)</h2>
+        <div class="markdown-body" style="border:none;padding:0;background:transparent;">
+          <table>
+            <thead><tr><th>Refund ID</th><th>Payment</th><th>Amount</th><th>Idempotency Key</th></tr></thead>
+            <tbody id="refunds-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="demo-card">
+      <h2>Product Catalog (<code>products</code>)</h2>
+      <div class="markdown-body" style="border:none;padding:0;background:transparent;">
+        <table>
+          <thead><tr><th>ID</th><th>Product</th><th>Category</th><th>Price</th><th>Rating</th><th>Stock</th><th>Highlights</th></tr></thead>
+          <tbody id="products-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="demo-card">
+        <h2>Orders (<code>orders</code>)</h2>
+        <div class="markdown-body" style="border:none;padding:0;background:transparent;">
+          <table>
+            <thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="demo-card">
+        <h2>Invoices (<code>invoices</code>)</h2>
+        <div class="markdown-body" style="border:none;padding:0;background:transparent;">
+          <table>
+            <thead><tr><th>Invoice</th><th>Order</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="invoices-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="demo-card">
+      <h2>Generated Reports (<code>demo_reports</code>)</h2>
+      <div id="reports-list" class="steps-list"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      function esc(t) {
+        const d = document.createElement("div");
+        d.textContent = t == null ? "" : String(t);
+        return d.innerHTML;
+      }
+      function readCookie(name) {
+        const prefix = name + "=";
+        for (const part of (document.cookie || "").split(";")) {
+          const t = part.trim();
+          if (t.startsWith(prefix)) return decodeURIComponent(t.slice(prefix.length));
+        }
+        return "";
+      }
+      function headers() {
+        const tok = localStorage.getItem("workflow_auth_token") || "";
+        const h = tok ? { Authorization: "Bearer " + tok } : {};
+        const csrf = readCookie("bf_csrf");
+        if (csrf) h["X-CSRF-Token"] = csrf;
+        return h;
+      }
+      async function load() {
+        const r = await fetch("/api/demo/state", { headers: headers() });
+        const data = await r.json();
+        const fc = data.fault_config || {};
+        const fb = document.getElementById("fault-status-badge");
+        fb.textContent = fc.fault_type && fc.remaining_calls > 0
+          ? `Fault: ${fc.fault_type} (${fc.remaining_calls} left)`
+          : "Faults: off";
+
+        document.getElementById("payments-tbody").innerHTML = (data.payments || [])
+          .map((p) => `
+            <tr>
+              <td class="tabular"><code>${esc(p.payment_id)}</code></td>
+              <td>${esc(p.customer)} <span class="muted">(${esc(p.customer_id || "-")})</span></td>
+              <td class="tabular"><code>${esc(p.order_id || "-")}</code></td>
+              <td class="tabular">$${Number(p.amount_usd).toFixed(2)}</td>
+              <td><span class="badge badge-${p.status === 'succeeded' ? 'succeeded' : p.status === 'failed' ? 'failed' : 'partially_succeeded'}">${esc(p.status)}</span></td>
+              <td class="tabular">${esc(p.billing_month)}</td>
+              <td class="tabular">${esc(p.retry_count ?? 0)}</td>
+              <td>${p.error_code ? `<code>${esc(p.error_code)}</code> ` : ""}${esc(p.failure_reason || "-")}</td>
+            </tr>`).join("");
+
+        document.getElementById("customers-tbody").innerHTML = (data.customers || [])
+          .map((c) => `
+            <tr>
+              <td><code>${esc(c.customer_id)}</code></td>
+              <td>${esc(c.name)}</td>
+              <td>${esc(c.tier)}</td>
+              <td><span class="badge ${c.risk_flag ? 'badge-failed' : 'badge-succeeded'}">${c.risk_flag ? 'Flagged' : 'Clear'}</span></td>
+            </tr>`).join("");
+
+        const refs = data.refunds || [];
+        document.getElementById("refunds-tbody").innerHTML = refs.length
+          ? refs.map((rf) => `
+            <tr>
+              <td><code>${esc(rf.refund_id)}</code></td>
+              <td><code>${esc(rf.payment_id)}</code></td>
+              <td class="tabular">$${Number(rf.amount_usd).toFixed(2)}</td>
+              <td><code>${esc(rf.idempotency_key)}</code></td>
+            </tr>`).join("")
+          : '<tr><td colspan="4" class="muted">No refunds issued yet.</td></tr>';
+
+        document.getElementById("products-tbody").innerHTML = (data.products || [])
+          .map((pr) => `
+            <tr>
+              <td><code>${esc(pr.product_id)}</code></td>
+              <td><strong>${esc(pr.name)}</strong></td>
+              <td>${esc(pr.category)}</td>
+              <td class="tabular">$${Number(pr.price_usd).toFixed(2)}</td>
+              <td class="tabular">${esc(pr.rating)}★</td>
+              <td class="tabular">${esc(pr.stock_qty)}</td>
+              <td>${esc((pr.features || []).slice(0, 3).join(", "))}</td>
+            </tr>`).join("");
+
+        document.getElementById("orders-tbody").innerHTML = (data.orders || [])
+          .map((o) => `<tr><td><code>${esc(o.order_id)}</code></td><td><code>${esc(o.customer_id)}</code></td><td><code>${esc(o.product_id)}</code></td><td class="tabular">$${Number(o.total_usd).toFixed(2)}</td><td><span class="badge">${esc(o.status)}</span></td></tr>`).join("");
+
+        document.getElementById("invoices-tbody").innerHTML = (data.invoices || [])
+          .map((i) => `<tr><td><code>${esc(i.invoice_id)}</code></td><td><code>${esc(i.order_id)}</code></td><td class="tabular">$${Number(i.amount_usd).toFixed(2)}</td><td><span class="badge">${esc(i.status)}</span></td></tr>`).join("");
+
+        const reps = data.reports || [];
+        document.getElementById("reports-list").innerHTML = reps.length
+          ? reps.map((rep, idx) => `
+              <div class="step-item" style="--stagger-i: ${idx};">
+                <div class="step-top">
+                  <strong>${esc(rep.title)} (<code>${esc(rep.report_id)}</code>)</strong>
+                  <span class="muted tabular">${esc(rep.created_at)}</span>
+                </div>
+                <div class="step-meta">${esc(rep.summary)}</div>
+              </div>`).join("")
+          : '<p class="muted">No reports generated yet.</p>';
+      }
+
+      document.getElementById("reset-demo-btn").addEventListener("click", async () => {
+        await fetch("/api/demo/reset", { method: "POST", headers: headers() });
+        await load();
+      });
+
+      document.getElementById("add-payment-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await fetch("/api/demo/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers() },
+          body: JSON.stringify({
+            customer: document.getElementById("np-customer").value.trim(),
+            amount_usd: Number(document.getElementById("np-amount").value),
+            status: document.getElementById("np-status").value,
+            billing_month: document.getElementById("np-month").value.trim() || "last_month",
+            failure_reason: document.getElementById("np-reason").value.trim() || null,
+            error_code: document.getElementById("np-status").value === "failed" ? "custom_decline" : null,
+          }),
+        });
+        document.getElementById("add-payment-form").reset();
+        await load();
+      });
+
+      document.getElementById("fault-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await fetch("/api/demo/faults", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers() },
+          body: JSON.stringify({
+            fault_type: document.getElementById("fault-type-select").value || null,
+            fail_next_n: Number(document.getElementById("fault-count-input").value || 0),
+          }),
+        });
+        await load();
+      });
+
+      document.getElementById("clear-fault-btn").addEventListener("click", async () => {
+        await fetch("/api/demo/faults", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers() },
+          body: JSON.stringify({ fault_type: null, fail_next_n: 0 }),
+        });
+        await load();
+      });
+
+      load();
+    })();
+  </script>
+  <script type="module" src="/static/spatial-motion.mjs"></script>
+</body>
+</html>

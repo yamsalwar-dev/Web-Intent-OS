@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — BrowserFlow Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="auth-body">
+  <div class="spatial-backdrop" aria-hidden="true">
+    <div class="spatial-dot-grid"></div>
+    <div class="spatial-noise"></div>
+  </div>
+  <header class="topbar" data-run-state="idle">
+    <div class="topbar-inner">
+      <a href="/" class="brand brand-link">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle class="brand-orbit" cx="18" cy="18" r="14" stroke-opacity="0.45" />
+            <path d="M10 18h6l3-5 4 10 3-5h2" />
+            <circle cx="10" cy="18" r="2" fill="currentColor" stroke="none" />
+            <circle cx="28" cy="18" r="2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1>BrowserFlow Studio</h1>
+          <p class="subtitle">Create local operator account</p>
+        </div>
+      </a>
+      <div class="topbar-controls">
+        <a href="/" class="btn btn-ghost" style="text-decoration:none;">Home</a>
+        <a href="/login" class="btn btn-secondary" style="text-decoration:none;">Sign In</a>
+        <a href="/studio" class="btn btn-primary" style="text-decoration:none;">Open Studio</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-shell">
+    <section class="auth-aside">
+      <h2>Set up your BrowserFlow Studio operator profile</h2>
+      <p class="muted">
+        Create your account in seconds to track conversations, visual workflow diagrams, approvals, and immutable step audits under your own identity.
+      </p>
+      <div class="auth-feature-list">
+        <div class="auth-feature-item">
+          <strong>Visual Flowchart Orchestration</strong>
+          <span>Inspect multi-step pipelines with interactive nodes, status beacons, and detailed step specs.</span>
+        </div>
+        <div class="auth-feature-item">
+          <strong>Hybrid App &amp; Browser Actions</strong>
+          <span>Run fast internal ledger actions or launch isolated local Chrome/Chromium workflows safely.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-card">
+      <h2>Create an account</h2>
+      <p class="muted">All credentials are stored locally in your project SQLite database.</p>
+
+      <form id="register-form">
+        <label for="reg-name">Full Name</label>
+        <input id="reg-name" type="text" autocomplete="name" placeholder="Alex Rivera" required />
+
+        <label for="reg-email">Email Address</label>
+        <input id="reg-email" type="email" autocomplete="email" placeholder="alex@company.com" required />
+
+        <label for="reg-password">Password <span class="opt">(minimum 6 characters)</span></label>
+        <div class="key-input-row">
+          <input id="reg-password" type="password" autocomplete="new-password" minlength="6" placeholder="Create a strong password" required />
+          <button type="button" id="toggle-reg-pw" class="btn btn-secondary btn-small">Show</button>
+        </div>
+
+        <label for="reg-confirm">Confirm Password</label>
+        <input id="reg-confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Re-enter password" required />
+
+        <div id="reg-error" class="alert alert-error hidden"></div>
+
+        <div class="actions-row" style="margin-top:16px;">
+          <button id="reg-submit-btn" type="submit" class="btn btn-primary btn-full">Create Account &amp; Enter Studio</button>
+        </div>
+      </form>
+
+      <p class="auth-switch muted">
+        Already registered? <a href="/login">Sign in instead</a>
+      </p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const pw = document.getElementById("reg-password");
+      const toggle = document.getElementById("toggle-reg-pw");
+      if (toggle && pw) {
+        toggle.addEventListener("click", () => {
+          const isPw = pw.type === "password";
+          pw.type = isPw ? "text" : "password";
+          toggle.textContent = isPw ? "Hide" : "Show";
+        });
+      }
+
+      document.getElementById("register-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById("reg-error");
+        const submitBtn = document.getElementById("reg-submit-btn");
+        errBox.classList.add("hidden");
+
+        const confirmVal = document.getElementById("reg-confirm").value;
+        if (pw.value !== confirmVal) {
+          errBox.textContent = "Passwords do not match.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          const resp = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              full_name: document.getElementById("reg-name").value.trim(),
+              email: document.getElementById("reg-email").value.trim(),
+              password: pw.value,
+            }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) throw new Error(data.detail || "Registration failed.");
+          if (data.token) localStorage.setItem("workflow_auth_token", data.token);
+          const nextParam = new URLSearchParams(window.location.search).get("next") || "";
+          const target = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/studio";
+          window.location.href = target;
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove("hidden");
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    })();
+  </script>
+  <script type="module" src="/static/spatial-motion.mjs"></script>
+</body>
+</html>

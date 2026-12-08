@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrowserFlow Studio — Conversational Browser Workflows</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="spatial-backdrop" aria-hidden="true">
+    <div class="spatial-dot-grid"></div>
+    <div class="spatial-noise"></div>
+  </div>
+  <header id="main-topbar" class="topbar" data-run-state="idle">
+    <div class="topbar-inner">
+      <a href="/" class="brand brand-link" title="Back to Landing Page">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle class="brand-orbit" cx="18" cy="18" r="14" stroke-opacity="0.45" />
+            <path d="M10 18h6l3-5 4 10 3-5h2" />
+            <circle cx="10" cy="18" r="2" fill="currentColor" stroke="none" />
+            <circle cx="28" cy="18" r="2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1>BrowserFlow Studio</h1>
+          <p class="subtitle">Chat naturally to build, approve, execute, and audit verified browser workflows.</p>
+        </div>
+      </a>
+
+      <div class="topbar-controls">
+        <span id="header-live-signal" class="signal-pill" data-state="idle" title="Live orchestrator telemetry">
+          <span class="signal-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="signal-state-label">Standby</span>
+        </span>
+
+        <span id="role-pill" class="status-pill pill-role tabular">
+          Role: {{ current_user.role if current_user else settings.default_local_role }}
+        </span>
+
+        {% if current_user %}
+        <span id="workspace-scope-badge" class="status-pill pill-ok" title="User data isolated to your authenticated workspace">
+          <span class="dot"></span>
+          <span>Workspace: {{ current_user.email }}</span>
+        </span>
+        {% elif settings.auth_mode == "local_owner" %}
+        <span id="demo-owner-badge" class="status-pill pill-warn" title="Unauthenticated local single-user mode">
+          Local Mode
+        </span>
+        {% endif %}
+
+        <div class="popover-anchor">
+          <button id="env-popover-btn" type="button" class="status-pill {{ 'pill-ok' if has_credentials else 'pill-warn' }}" aria-expanded="false" aria-controls="env-popover">
+            <span class="dot"></span>
+            <span>Environment</span>
+          </button>
+          <div id="env-popover" class="header-popover hidden" role="dialog" aria-label="Runtime Environment">
+            <div class="popover-title">Runtime Environment</div>
+            <button id="open-settings-pill" type="button" class="status-pill {{ 'pill-ok' if has_credentials else 'pill-warn' }} popover-item-pill">
+              <span class="dot"></span>
+              <span id="model-status-text">
+                {% if has_credentials %}{{ provider }} / {{ model }}{% else %}No LLM Key Set (Heuristic){% endif %}
+              </span>
+            </button>
+            <div id="browser-pill" class="status-pill pill-neutral popover-item-pill">
+              <span class="dot"></span>
+              <span id="browser-status-text">{{ settings.browser_mode }}</span>
+            </div>
+            <button id="open-settings-env-btn" type="button" class="btn btn-secondary btn-small btn-full" style="margin-top:6px;">
+              Configure API Keys &amp; Limits
+            </button>
+          </div>
+        </div>
+
+        <a href="/demo" target="_blank" class="btn btn-secondary" style="text-decoration:none;">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          App State
+        </a>
+
+        <button id="open-notice-btn" type="button" class="btn-icon-sm hidden" title="Show Local &amp; Data Notice" aria-label="Show Local &amp; Data Notice">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+
+        {% if current_user %}
+        <div class="popover-anchor">
+          <button id="account-menu-btn" type="button" class="btn btn-secondary account-avatar-btn" aria-expanded="false" aria-controls="account-menu-popover">
+            <span class="avatar-circle" aria-hidden="true">{{ current_user.full_name[:1].upper() }}</span>
+            <span>{{ current_user.full_name }}</span>
+          </button>
+          <div id="account-menu-popover" class="header-popover hidden" role="menu" aria-label="Account menu">
+            <div class="account-meta-box">
+              <strong>{{ current_user.full_name }}</strong>
+              <span class="muted">{{ current_user.email }}</span>
+              <span class="badge badge-running" style="margin-top:4px;width:fit-content;">{{ current_user.role }}</span>
+            </div>
+            <button id="open-settings-btn" type="button" class="btn btn-secondary btn-small btn-full">Settings &amp; API Keys</button>
+            <button id="studio-logout-btn" type="button" class="btn btn-danger-outline btn-small btn-full" style="margin-top:6px;">Logout</button>
+          </div>
+        </div>
+        {% else %}
+        <button id="open-settings-btn" type="button" class="btn btn-secondary">Settings</button>
+        <a href="/login?next=/studio" class="btn btn-primary btn-small" style="text-decoration:none;">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="disclosure-bar" id="disclosure-bar">
+      <span class="disclosure-tag">
+        <svg class="icon icon-sm" style="width:12px;height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Local &amp; Data Notice
+      </span>
+      <span id="disclosure-text">{{ data_disclosure }}</span>
+      {% if settings.auth_mode == "token_roles" %}
+      <span class="token-inline">
+        <input id="auth-token-input" type="password" placeholder="Bearer access token..." />
+        <button id="save-token-btn" type="button" class="btn btn-small">Apply Token</button>
+      </span>
+      {% endif %}
+      <button id="dismiss-notice-btn" type="button" class="btn-icon-sm notice-dismiss" title="Dismiss notice" aria-label="Dismiss notice">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="studio-shell">
+    <!-- LEFT RAIL: CHAT THREADS & RUN HISTORY -->
+    <aside class="rail-col">
+      <div class="rail-header">
+        <button id="new-chat-btn" type="button" class="btn btn-primary btn-full">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          New Workflow Chat
+        </button>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-title-row">
+          <span>Conversations</span>
+          <button id="refresh-threads-btn" type="button" class="btn-icon-sm" title="Refresh conversations" aria-label="Refresh conversations">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+        </div>
+        <div id="threads-list" class="rail-list">
+          <p class="muted">No chats yet.</p>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <div class="rail-title-row">
+          <span>Recent Runs</span>
+          <button id="refresh-runs-btn" type="button" class="btn-icon-sm" title="Refresh runs" aria-label="Refresh runs">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+        </div>
+        <input id="history-search" type="search" placeholder="Filter runs..." class="rail-search" />
+        <select id="runs-status-filter" class="rail-search" aria-label="Filter runs by status">
+          <option value="all">All statuses</option>
+          <option value="draft">Draft</option>
+          <option value="awaiting_approval">Needs approval</option>
+          <option value="succeeded">Succeeded</option>
+          <option value="failed">Failed</option>
+        </select>
+        <div id="runs-history-list" class="rail-list">
+          <p class="muted">No runs recorded yet.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANE: CONVERSATIONAL CHATBOT -->
+    <section class="chat-col">
+      <div class="chat-header">
+        <div>
+          <h2 id="chat-thread-title">New Workflow Chat</h2>
+          <p class="muted" id="chat-thread-meta">Ask for a browser task; I will propose a workflow plan and wait for your approval before running.</p>
+        </div>
+        <div class="chat-header-actions">
+          <span id="run-status-badge" class="badge hidden">draft</span>
+          <button id="stop-run-btn" type="button" class="btn btn-danger btn-small hidden">Stop Run</button>
+        </div>
+      </div>
+
+      <div id="chat-messages" class="chat-messages">
+        <div id="chat-welcome" class="chat-welcome">
+          <div class="welcome-heading-row">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <h3>What would you like the app to do?</h3>
+          </div>
+          <p class="muted">Express a goal across internal payments, reports, and product catalog — or use the optional browser connector. Every plan checks role permissions, pauses at risk gates, verifies state changes, and logs tamper-evident audit records.</p>
+          <div id="starter-grid" class="starter-grid">
+            <button type="button" class="starter-card" data-preset="payment" style="--stagger-i: 0;">
+              <div class="starter-card-inner">
+                <span class="corner-brackets" aria-hidden="true"></span>
+                <div class="starter-card-head">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v4l2 2"/></svg>
+                  <strong>Investigate failed payment</strong>
+                </div>
+                <span>Diagnose PAY-1002 via the shortest read-only app action path.</span>
+              </div>
+            </button>
+            <button type="button" class="starter-card" data-preset="report" style="--stagger-i: 1;">
+              <div class="starter-card-inner">
+                <span class="corner-brackets" aria-hidden="true"></span>
+                <div class="starter-card-head">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <strong>Prepare monthly report</strong>
+                </div>
+                <span>Aggregate last month's billing metrics and persist a verified report.</span>
+              </div>
+            </button>
+            <button type="button" class="starter-card" data-preset="catalog_compare" style="--stagger-i: 2;">
+              <div class="starter-card-inner">
+                <span class="corner-brackets" aria-hidden="true"></span>
+                <div class="starter-card-head">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                  <strong>Compare 3 products from catalog</strong>
+                </div>
+                <span>Compare Sony WH-1000XM5, Bose QC Ultra, and Apple AirPods Max in catalog.</span>
+              </div>
+            </button>
+            <button type="button" class="starter-card" data-preset="viewer_refund" style="--stagger-i: 3;">
+              <div class="starter-card-inner">
+                <span class="corner-brackets" aria-hidden="true"></span>
+                <div class="starter-card-head">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <strong>Try a refund as viewer</strong>
+                </div>
+                <span>See step-level scope enforcement block or gate consequential mutations.</span>
+              </div>
+            </button>
+            {% if settings.enable_browser_connector %}
+            <button type="button" class="starter-card starter-card-wide browser-only-ui" data-preset="amazon" style="--stagger-i: 4;">
+              <div class="starter-card-inner">
+                <span class="corner-brackets" aria-hidden="true"></span>
+                <div class="starter-card-head">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  <strong>External connector (optional)</strong>
+                </div>
+                <span>Search Sony WH-1000XM5 on Amazon with allowlisted browser navigation.</span>
+              </div>
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- MID-RUN APPROVAL GATE CARD -->
+      <div id="approval-banner" class="approval-dock hidden">
+        <div class="approval-header">
+          <span class="approval-badge">
+            <svg class="icon icon-sm" style="width:12px;height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="approval-risk-label">Explicit Approval Required</span>
+          </span>
+          <span class="muted tabular">Step <strong id="approval-step"></strong> · Target: <code id="approval-target"></code></span>
+        </div>
+        <div class="approval-action-text" id="approval-action"></div>
+        <div id="approval-meta-grid" class="approval-meta-grid"></div>
+        <div class="actions-row" style="margin-top:8px;">
+          <button id="approve-action-btn" type="button" class="btn btn-primary btn-small btn-hold-approve" data-requires-hold="false">
+            <span class="hold-fill" aria-hidden="true"></span>
+            <svg class="hold-ring-svg" viewBox="0 0 18 18" aria-hidden="true">
+              <circle class="hold-ring-track" cx="9" cy="9" r="7" />
+              <circle class="hold-ring-progress" cx="9" cy="9" r="7" />
+            </svg>
+            <span class="hold-label">Approve This Action</span>
+          </button>
+          <button id="edit-approval-step-btn" type="button" class="btn btn-secondary btn-small">Edit Step</button>
+          <button id="reject-action-btn" type="button" class="btn btn-danger btn-small">Reject &amp; Stop</button>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-composer">
+        <div id="chat-options-wrap" class="chat-options-wrap collapsed">
+          <div class="chat-options-clip">
+            <div id="chat-options-panel" class="chat-options">
+              <div class="grid-3">
+                <div>
+                  <label for="starting-url-input">Starting URL <span class="opt">(optional)</span></label>
+                  <input id="starting-url-input" type="url" placeholder="https://www.amazon.com" />
+                </div>
+                <div>
+                  <label for="allowed-domains-input">Allowed domains <span class="opt">(e.g. site.com, *.site.com)</span></label>
+                  <input id="allowed-domains-input" type="text" placeholder="amazon.com, *.amazon.com" />
+                </div>
+                <div>
+                  <label for="output-format-select">Output format</label>
+                  <select id="output-format-select">
+                    {% for fmt in output_formats %}
+                    <option value="{{ fmt }}">{{ fmt.replace("_", " ").title() }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer-box">
+          <textarea
+            id="chat-input"
+            rows="2"
+            placeholder="Message BrowserFlow... e.g. 'Search Sony WH-1000XM5 on Amazon and compare top 3 prices with source URLs'"
+            required
+          ></textarea>
+          <div class="composer-bar">
+            <button id="toggle-options-btn" type="button" class="btn btn-ghost btn-small {% if not settings.enable_browser_connector %}hidden{% endif %} browser-only-ui">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              URL / Domain Options
+            </button>
+            <span id="chat-error" class="error-text"></span>
+            <button id="chat-send-btn" type="submit" class="btn btn-primary">
+              Send
+              <span class="send-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- RIGHT PANE: WORKFLOW STUDIO, RESULTS & STEP AUDIT TRAIL -->
+    <aside class="inspector-col">
+      <div class="inspector-tabs" id="inspector-tabs">
+        <button type="button" class="tab-btn active" data-tab="workflow">
+          Workflow <span id="tab-steps-count" class="tab-count">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="results">
+          Results <span id="tab-results-badge" class="tab-count">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="audit">
+          Audit Trail <span id="tab-audit-count" class="tab-count">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="appstate">
+          App State
+        </button>
+        <div class="tab-ink-bar" id="tab-ink-bar" aria-hidden="true"></div>
+      </div>
+
+      <!-- TAB 1: WORKFLOW PLAN & VISUAL FLOW -->
+      <div id="tab-workflow" class="tab-pane active">
+        <div id="workflow-empty" class="empty-state">
+          <div class="skeleton-flow" aria-hidden="true">
+            <div class="skel-node">
+              <span class="skel-pill">1. Intent &amp; Constraints</span>
+              <span class="skel-line"></span>
+            </div>
+            <div class="skel-arrow">↓</div>
+            <div class="skel-node">
+              <span class="skel-pill">2. Permission Check &amp; Shortest Path</span>
+              <span class="skel-line short"></span>
+            </div>
+            <div class="skel-arrow">↓</div>
+            <div class="skel-node">
+              <span class="skel-pill">3. Verify DB State &amp; Audit Chain</span>
+              <span class="skel-line"></span>
+            </div>
+          </div>
+          <p class="muted" style="margin:12px 0 10px;">Send a task in chat or pick a starter workflow below. Nothing runs without approval.</p>
+          <div id="empty-example-btns" class="btn-group" style="justify-content:center;">
+            <button type="button" class="btn btn-secondary btn-small empty-example-btn" data-preset="payment">Investigate PAY-1002</button>
+            <button type="button" class="btn btn-secondary btn-small empty-example-btn" data-preset="report">Monthly report</button>
+            <button type="button" class="btn btn-secondary btn-small empty-example-btn" data-preset="catalog_compare">Compare 3 products</button>
+          </div>
+          <p class="muted" style="margin-top:10px;font-size:0.75rem;">Tip: Press <kbd>Ctrl+K</kbd> for Command Palette</p>
+        </div>
+
+        <div id="plan-card" class="hidden">
+          <div class="inspector-head">
+            <div>
+              <h3 id="plan-title">Workflow Plan</h3>
+              <p id="plan-meta" class="muted tabular"></p>
+            </div>
+          </div>
+
+          <div id="plan-safety-notes" class="note-box hidden"></div>
+
+          <div id="plan-readonly-view">
+            <div class="wf-view-bar">
+              <span class="muted">Click any node in the flowchart to inspect its step details.</span>
+              <div class="segmented" role="tablist" aria-label="Workflow presentation">
+                <button id="wf-mode-diagram-btn" type="button" class="seg-btn active">Flowchart</button>
+                <button id="wf-mode-specs-btn" type="button" class="seg-btn">Details</button>
+              </div>
+            </div>
+
+            <div id="workflow-diagram-pane" class="flowchart-stage">
+              <div id="workflow-diagram-canvas" class="flowchart-canvas"></div>
+              <div id="selected-step-inspector" class="selected-step-box hidden"></div>
+            </div>
+
+            <details id="why-path-collapse" class="specs-details hidden">
+              <summary class="specs-summary">
+                Why this path?
+                <span id="why-path-cost-pill" class="badge tabular" style="margin-left:8px;"></span>
+              </summary>
+              <div id="why-path-body" class="why-path-body"></div>
+            </details>
+
+            <details id="workflow-specs-collapse" class="specs-details">
+              <summary class="specs-summary">Details &amp; Step Parameters</summary>
+              <div id="plan-steps-list" class="pipeline-list" style="margin-top:10px;"></div>
+            </details>
+
+            <div id="plan-verification-box" class="verification-box"></div>
+          </div>
+
+          <div id="plan-edit-view" class="edit-panel hidden">
+            <div class="edit-toolbar">
+              <strong>Edit Workflow Plan</strong>
+              <div class="segmented">
+                <button id="mode-visual-btn" type="button" class="seg-btn active">Visual</button>
+                <button id="mode-json-btn" type="button" class="seg-btn">JSON</button>
+              </div>
+            </div>
+
+            <div id="visual-editor-pane">
+              <label for="edit-workflow-name">Workflow Name</label>
+              <input id="edit-workflow-name" type="text" />
+              <label for="edit-domains-input">Allowed Domains (comma-separated)</label>
+              <input id="edit-domains-input" type="text" />
+              <label for="edit-completion-criteria">Verification Completion Criteria</label>
+              <input id="edit-completion-criteria" type="text" />
+
+              <div class="steps-editor-header">
+                <strong>Steps</strong>
+                <button id="add-step-btn" type="button" class="btn btn-small">+ Add Step</button>
+              </div>
+              <div id="visual-steps-container" class="visual-steps-container"></div>
+            </div>
+
+            <div id="json-editor-pane" class="hidden">
+              <label for="edit-plan-json">Full WorkflowPlan JSON</label>
+              <textarea id="edit-plan-json" rows="13" class="mono"></textarea>
+            </div>
+
+            <div class="actions-row">
+              <button id="save-edit-btn" type="button" class="btn btn-primary btn-small">Save Changes</button>
+              <button id="cancel-edit-btn" type="button" class="btn btn-secondary btn-small">Cancel</button>
+              <span id="edit-error" class="error-text"></span>
+            </div>
+          </div>
+
+          <div id="plan-controls" class="actions-row toolbar-split">
+            <div class="btn-group">
+              <button id="edit-plan-btn" type="button" class="btn btn-secondary btn-small">Edit</button>
+              <button id="approve-plan-btn" type="button" class="btn btn-secondary btn-small">Approve</button>
+              <button id="reject-plan-btn" type="button" class="btn btn-danger-outline btn-small">Reject</button>
+            </div>
+            <button id="run-plan-btn" type="button" class="btn btn-primary btn-small">Approve &amp; Run</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LIVE EXECUTION & VERIFIED RESULTS -->
+      <div id="tab-results" class="tab-pane">
+        <div id="results-empty" class="empty-state">
+          <p class="muted">Step execution progress, collected evidence, and verified answers will appear here once you run a workflow.</p>
+        </div>
+
+        <div id="run-view-card" class="hidden">
+          <div class="inspector-head">
+            <h3>Execution &amp; Evidence</h3>
+            <span id="run-progress-text" class="muted tabular"></span>
+          </div>
+          <div class="progress-track">
+            <div id="run-progress-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="run-error-box" class="alert alert-error hidden"></div>
+          <div id="step-results-list" class="steps-list"></div>
+
+          <div id="final-result-box" class="final-box hidden">
+            <div class="card-header" style="margin-bottom:8px;">
+              <h3>Verified Answer</h3>
+              <div class="btn-group">
+                <button id="toggle-raw-btn" type="button" class="btn btn-small">Raw</button>
+                <button id="copy-output-btn" type="button" class="btn btn-small">Copy</button>
+              </div>
+            </div>
+            <div id="verification-summary-box" class="verification-box"></div>
+            <div id="final-output-rendered" class="markdown-body"></div>
+            <pre id="final-output-pre" class="final-output hidden"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: DEDICATED STEP AUDIT TRAIL -->
+      <div id="tab-audit" class="tab-pane">
+        <div class="inspector-head">
+          <div>
+            <h3>Step &amp; Action Audit Log</h3>
+            <p class="muted tabular" id="audit-run-id">Select or start a run to view tamper-evident hash-chained audit records.</p>
+          </div>
+          <div class="btn-group">
+            <button id="verify-audit-btn" type="button" class="btn btn-secondary btn-small">Verify integrity</button>
+            <button id="export-audit-json-btn" type="button" class="btn btn-small">Export JSON</button>
+            <button id="export-audit-csv-btn" type="button" class="btn btn-small">Export CSV</button>
+            <select id="audit-filter" class="audit-filter">
+              <option value="all">All events</option>
+              <option value="steps">Step execution</option>
+              <option value="approvals">Approvals &amp; policy</option>
+            </select>
+          </div>
+        </div>
+        <div id="audit-verify-banner" class="note-box hidden"></div>
+        <div id="audit-events-list" class="audit-list">
+          <p class="muted">No audit events recorded yet.</p>
+        </div>
+      </div>
+
+      <!-- TAB 4: LIVE DEMO APP STATE INSPECTOR -->
+      <div id="tab-appstate" class="tab-pane">
+        <div class="inspector-head">
+          <div>
+            <h3>Live Business App State</h3>
+            <p class="muted">Real SQLite records mutated by verified app actions (highlighted when modified by active run).</p>
+          </div>
+          <div class="btn-group">
+            <button id="refresh-appstate-btn" type="button" class="btn btn-secondary btn-small">Refresh</button>
+            <a class="btn btn-small" href="/demo" target="_blank" rel="noopener">Open Full Ledger</a>
+          </div>
+        </div>
+        <div id="appstate-diff-summary" class="note-box hidden"></div>
+        <div id="appstate-tables-container" class="appstate-container">
+          <p class="muted">Click Refresh or switch to this tab to load live business records.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- API KEYS & RUNTIME SETTINGS SLIDE-OVER DRAWER -->
+  <div id="settings-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="settings-drawer" class="drawer hidden" aria-label="API Keys and Runtime Settings">
+    <div class="drawer-header">
+      <div>
+        <h2>API Keys &amp; Runtime Settings</h2>
+        <p class="muted">Saved to your local <code>.env</code> file. Keys are never stored in SQLite, audit logs, or prompts.</p>
+      </div>
+      <button id="close-settings-btn" type="button" class="icon-btn" aria-label="Close settings">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="settings-form" class="drawer-body">
+      <div class="drawer-section">
+        <h3>Model Provider &amp; Credentials</h3>
+        <div class="grid-2">
+          <div>
+            <label for="set-llm-provider">Active Provider</label>
+            <select id="set-llm-provider">
+              <option value="auto">Auto (first configured key)</option>
+              <option value="openai">OpenAI / Compatible</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+              <option value="google">Google (Gemini)</option>
+              <option value="browser-use">Browser Use Cloud</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-llm-model">Model Override <span class="opt">(optional)</span></label>
+            <input id="set-llm-model" type="text" placeholder="e.g. gpt-4o, claude-sonnet-4-5, gemini-2.5-flash" />
+          </div>
+        </div>
+
+        <label for="set-openai-base-url">OpenAI-Compatible Base URL <span class="opt">(optional, e.g. Ollama/OpenRouter)</span></label>
+        <input id="set-openai-base-url" type="url" placeholder="https://api.openai.com/v1" />
+
+        <div class="key-grid">
+          <div class="key-row" data-key="OPENAI_API_KEY">
+            <div class="key-label-row">
+              <label for="key-openai">OpenAI API Key</label>
+              <span class="key-badge" id="status-OPENAI_API_KEY">Not set</span>
+            </div>
+            <div class="key-input-row">
+              <input id="key-openai" type="password" autocomplete="off" placeholder="Enter new OPENAI_API_KEY to set/replace..." />
+              <button type="button" class="btn btn-small toggle-vis" data-target="key-openai">Show</button>
+              <button type="button" class="btn btn-small clear-key-btn" data-key="OPENAI_API_KEY">Clear</button>
+            </div>
+          </div>
+
+          <div class="key-row" data-key="ANTHROPIC_API_KEY">
+            <div class="key-label-row">
+              <label for="key-anthropic">Anthropic API Key</label>
+              <span class="key-badge" id="status-ANTHROPIC_API_KEY">Not set</span>
+            </div>
+            <div class="key-input-row">
+              <input id="key-anthropic" type="password" autocomplete="off" placeholder="Enter new ANTHROPIC_API_KEY to set/replace..." />
+              <button type="button" class="btn btn-small toggle-vis" data-target="key-anthropic">Show</button>
+              <button type="button" class="btn btn-small clear-key-btn" data-key="ANTHROPIC_API_KEY">Clear</button>
+            </div>
+          </div>
+
+          <div class="key-row" data-key="GOOGLE_API_KEY">
+            <div class="key-label-row">
+              <label for="key-google">Google API Key (GOOGLE_API_KEY)</label>
+              <span class="key-badge" id="status-GOOGLE_API_KEY">Not set</span>
+            </div>
+            <div class="key-input-row">
+              <input id="key-google" type="password" autocomplete="off" placeholder="Enter new GOOGLE_API_KEY to set/replace..." />
+              <button type="button" class="btn btn-small toggle-vis" data-target="key-google">Show</button>
+              <button type="button" class="btn btn-small clear-key-btn" data-key="GOOGLE_API_KEY">Clear</button>
+            </div>
+          </div>
+
+          <div class="key-row" data-key="GEMINI_API_KEY">
+            <div class="key-label-row">
+              <label for="key-gemini">Gemini API Key (GEMINI_API_KEY)</label>
+              <span class="key-badge" id="status-GEMINI_API_KEY">Not set</span>
+            </div>
+            <div class="key-input-row">
+              <input id="key-gemini" type="password" autocomplete="off" placeholder="Enter new GEMINI_API_KEY to set/replace..." />
+              <button type="button" class="btn btn-small toggle-vis" data-target="key-gemini">Show</button>
+              <button type="button" class="btn btn-small clear-key-btn" data-key="GEMINI_API_KEY">Clear</button>
+            </div>
+          </div>
+
+          <div class="key-row" data-key="BROWSER_USE_API_KEY">
+            <div class="key-label-row">
+              <label for="key-bu">Browser Use API Key</label>
+              <span class="key-badge" id="status-BROWSER_USE_API_KEY">Not set</span>
+            </div>
+            <div class="key-input-row">
+              <input id="key-bu" type="password" autocomplete="off" placeholder="Enter new BROWSER_USE_API_KEY to set/replace..." />
+              <button type="button" class="btn btn-small toggle-vis" data-target="key-bu">Show</button>
+              <button type="button" class="btn btn-small clear-key-btn" data-key="BROWSER_USE_API_KEY">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Browser &amp; Execution Limits</h3>
+        <div class="grid-2">
+          <div>
+            <label for="set-browser-mode">Browser Mode</label>
+            <select id="set-browser-mode">
+              <option value="local_chromium">Auto-Launch Isolated Browser (Recommended — Chrome/Edge)</option>
+              <option value="local_chrome_attach">Attach to Open Chrome (Needs chrome://inspect/#remote-debugging)</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-planner-mode">Planner Mode</label>
+            <select id="set-planner-mode">
+              <option value="auto">Auto (LLM when key set)</option>
+              <option value="llm">LLM Only</option>
+              <option value="heuristic">Heuristic Only (offline)</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="set-browser-path">Custom Browser Executable Path <span class="opt">(optional)</span></label>
+        <input id="set-browser-path" type="text" placeholder="Auto-detect Chrome, Chromium, or Edge" />
+
+        <div class="grid-2">
+          <div>
+            <label for="set-max-wf-steps">Max Workflow Steps</label>
+            <input id="set-max-wf-steps" type="number" min="1" max="25" />
+          </div>
+          <div>
+            <label for="set-max-bu-steps">Max Browser Actions / Step</label>
+            <input id="set-max-bu-steps" type="number" min="1" max="50" />
+          </div>
+          <div>
+            <label for="set-step-timeout">Step Timeout (seconds)</label>
+            <input id="set-step-timeout" type="number" min="10" max="900" />
+          </div>
+          <div>
+            <label for="set-run-timeout">Run Timeout (seconds)</label>
+            <input id="set-run-timeout" type="number" min="30" max="3600" />
+          </div>
+        </div>
+
+        <div class="checkbox-stack">
+          <label class="checkbox-label">
+            <input id="set-auto-approve-low-write" type="checkbox" />
+            <span>Auto-approve low-write actions (reports &amp; review flags; uncheck to gate all writes)</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="set-enable-browser-connector" type="checkbox" />
+            <span>Enable optional external browser connector (uncheck for internal app actions only)</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="set-headless" type="checkbox" />
+            <span>Run local browser headless (uncheck to watch the browser window live)</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="set-allow-localhost" type="checkbox" />
+            <span>Allow <code>localhost</code> targets (for local dev/testing only)</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="set-telemetry" type="checkbox" />
+            <span>Enable Browser Use anonymized telemetry</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="readiness-box" class="note-box hidden"></div>
+      <div id="settings-feedback" class="alert hidden"></div>
+
+      <div class="drawer-footer">
+        <button id="test-readiness-btn" type="button" class="btn btn-secondary">Test Browser &amp; Model</button>
+        <button id="save-settings-btn" type="submit" class="btn btn-primary">Save Settings to .env</button>
+      </div>
+    </form>
+  </aside>
+
+  <div id="sr-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Studio sections">
+    <button type="button" class="mob-nav-btn active" data-mobile-pane="chat">Chat</button>
+    <button type="button" class="mob-nav-btn" data-mobile-pane="inspector" data-mobile-tab="workflow">Workflow</button>
+    <button type="button" class="mob-nav-btn" data-mobile-pane="inspector" data-mobile-tab="results">Results</button>
+    <button type="button" class="mob-nav-btn" data-mobile-pane="inspector" data-mobile-tab="appstate">App State</button>
+    <button type="button" class="mob-nav-btn" data-mobile-pane="inspector" data-mobile-tab="audit">Audit</button>
+  </nav>
+
+  <div id="cmd-palette-backdrop" class="cmd-palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmd-palette">
+      <input id="cmd-palette-input" type="search" placeholder="Type a command or run title (New chat, App State, Reset demo)..." autocomplete="off" />
+      <div id="cmd-palette-list" class="cmd-palette-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+  <script type="module" src="/static/spatial-motion.mjs"></script>
+</body>
+</html>

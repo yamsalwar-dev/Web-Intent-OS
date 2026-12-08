@@ -1,0 +1,45 @@
+[project]
+name = "prompt-to-browser-workflow"
+version = "0.1.0"
+description = "Lightweight prompt-to-browser-workflow app using FastAPI, SQLite, and Browser Use 1.0.9"
+readme = "README.md"
+requires-python = ">=3.11,<4.0"
+dependencies = [
+    "browser-use==1.0.9",
+    "fastapi==0.165.2",
+    "httpx==0.29.0",
+    "jinja2==3.1.6",
+    "pydantic==2.14.3",
+    "python-dotenv==1.2.4",
+    "python-multipart==0.0.34",
+    "uvicorn==0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.6",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

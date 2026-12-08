@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Cabinet Grotesk";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/cabinet-grotesk-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cabinet Grotesk";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/cabinet-grotesk-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cabinet Grotesk";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/cabinet-grotesk-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/public-sans-latin-ext.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/public-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+@theme {
+  --font-display: "Cabinet Grotesk", "Public Sans", system-ui, sans-serif;
+  --font-sans: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-canvas: #F4F5F7;
+  --color-sheet: #FFFFFF;
+  --color-ink: #0B0F19;
+  --color-ink-soft: #273043;
+  --color-ink-muted: #4E596E;
+  --color-cobalt: #2563EB;
+  --color-cobalt-hover: #1D4ED8;
+  --color-amber-gate: #F59E0B;
+  --color-emerald-ok: #10B981;
+}
+
+:root {
+  --paper: #F4F5F7;
+  --sheet: #FFFFFF;
+  --ink: #0B0F19;
+  --ink-soft: #273043;
+  --ink-muted: #4E596E;
+  --cobalt: #2563EB;
+  --cobalt-hover: #1D4ED8;
+  --rule: rgba(15, 23, 42, 0.08);
+  --rule-strong: rgba(15, 23, 42, 0.16);
+  --shadow-hardware:
+    0 1px 2px rgba(11, 15, 25, 0.04),
+    0 8px 24px -10px rgba(11, 15, 25, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-lift:
+    0 16px 34px -14px rgba(11, 15, 25, 0.16),
+    0 4px 10px -4px rgba(11, 15, 25, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.18);
+  color: #0B0F19;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: #F4F5F7;
+  color: #0B0F19;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+select {
+  caret-color: #2563EB;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.16);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+.hardware-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: var(--shadow-hardware);
+}
+
+.hardware-card-lift:hover {
+  box-shadow: var(--shadow-lift);
+}
+
+.spatial-dot-grid {
+  background-image: radial-gradient(rgba(11, 15, 25, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, #000 35%, transparent 100%);
+}
+
+.spatial-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+.btn-magnetic-beam {
+  position: relative;
+  overflow: hidden;
+}
+.btn-magnetic-beam::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+  transform: skewX(-18deg);
+  transition: transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.btn-magnetic-beam:hover::before {
+  transform: translateX(400%) skewX(-18deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-bounce,
+  .animate-spin {
+    animation: none !important;
+  }
+}

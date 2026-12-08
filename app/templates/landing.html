@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrowserFlow Studio — Intent-Native Browser Workflow Platform</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="landing-body">
+  <div class="spatial-backdrop" aria-hidden="true">
+    <div class="spatial-dot-grid"></div>
+    <div class="spatial-noise"></div>
+  </div>
+  <header class="topbar" data-run-state="running">
+    <div class="topbar-inner landing-nav-inner">
+      <a href="/" class="brand brand-link">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle class="brand-orbit" cx="18" cy="18" r="14" stroke-opacity="0.45" />
+            <path d="M10 18h6l3-5 4 10 3-5h2" />
+            <circle cx="10" cy="18" r="2" fill="currentColor" stroke="none" />
+            <circle cx="28" cy="18" r="2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">BrowserFlow Studio</span>
+          <p class="subtitle">Intent-native conversational browser workflows &amp; live audit ledger</p>
+        </div>
+      </a>
+
+      <nav class="landing-links" aria-label="Primary navigation">
+        <a href="#workflow-engine" class="nav-anchor">Workflow Engine</a>
+        <a href="#architecture" class="nav-anchor">Safety &amp; Audit</a>
+        <a href="/demo" class="nav-anchor">Business App State</a>
+      </nav>
+
+      <div class="topbar-controls">
+        {% if current_user %}
+        <span class="status-pill pill-ok">
+          <span class="dot"></span>
+          <span>{{ current_user.full_name }}</span>
+        </span>
+        <a href="/studio" class="btn btn-primary" style="text-decoration:none;">Launch Studio</a>
+        {% else %}
+        <a href="/login?next=/studio" class="nav-anchor">Sign in</a>
+        <a href="/login?next=/studio" class="btn btn-primary" style="text-decoration:none;">Launch Studio</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="landing-main">
+    <section class="hero-stage">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span class="hero-word-mask"><span class="hero-word">Express</span></span>
+          <span class="hero-word-mask"><span class="hero-word">the</span></span>
+          <span class="hero-word-mask"><span class="hero-word">goal.</span></span>
+          <span class="hero-word-mask"><span class="hero-word">Inspect</span></span>
+          <span class="hero-word-mask"><span class="hero-word">the</span></span>
+          <span class="hero-word-mask"><span class="hero-word">flowchart.</span></span>
+          <span class="hero-word-mask"><span class="hero-word">Approve</span></span>
+          <span class="hero-word-mask"><span class="hero-word">every</span></span>
+          <span class="hero-word-mask"><span class="hero-word">action.</span></span>
+        </h1>
+        <p class="hero-lead">
+          WebIntentOS inside BrowserFlow Studio replaces manual menu-clicking with goal-driven application orchestration: plan the shortest valid action path over your internal ledger, catalog, and billing state, enforce role scopes and human gates, verify real database diffs, and keep a tamper-evident audit trail.
+        </p>
+        <div class="hero-cta-row">
+          <a href="{{ '/studio' if current_user else '/login?next=/studio' }}" class="btn btn-primary btn-hero btn-magnetic" style="text-decoration:none;">
+            Launch Studio
+            <svg class="icon icon-sm btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <a href="/demo" class="btn btn-secondary btn-hero" style="text-decoration:none;">See live app state</a>
+          {% if not current_user %}
+          <a href="/login?next=/studio" class="nav-anchor">Sign in</a>
+          {% endif %}
+        </div>
+        <div class="hero-meta-strip hero-stats-lg">
+          <span class="tabular"><strong>{{ actions_count }}</strong> executable app actions</span>
+          <span class="dot-sep" aria-hidden="true"></span>
+          <span class="tabular"><strong>{{ runs_count }}</strong> audited runs stored</span>
+        </div>
+      </div>
+
+      <!-- Interactive Playable Workflow Flowchart Sandbox -->
+      <div id="hero-sandbox" class="hero-diagram-card" aria-label="Interactive Workflow Flowchart Simulator">
+        <div class="hero-diagram-top">
+          <span class="mono" style="font-weight:600;">workflow_graph // live_preview</span>
+          <div class="hero-sim-controls">
+            <button id="hero-replay-btn" type="button" class="hero-sim-replay-btn">&#9654; Replay Execution</button>
+            <span id="hero-sim-status" class="badge badge-awaiting_approval">APPROVAL GATE</span>
+          </div>
+        </div>
+
+        <div class="hero-sim-stage">
+          <svg id="hero-sim-svg" class="hero-sim-svg" viewBox="0 0 600 380" preserveAspectRatio="none" aria-hidden="true">
+            <path class="sim-wire-bg" d="M 300 66 C 300 78, 300 80, 300 92" />
+            <path class="sim-wire-bg" d="M 300 160 C 260 176, 165 174, 145 196" />
+            <path class="sim-wire-bg" d="M 300 160 C 340 176, 435 174, 455 196" />
+            <path class="sim-wire-bg" d="M 145 290 C 165 306, 260 304, 300 316" />
+            <path class="sim-wire-bg" d="M 455 290 C 435 306, 340 304, 300 316" />
+
+            <path id="sim-path-1" class="sim-wire-flow" d="M 300 66 C 300 78, 300 80, 300 92" />
+            <path id="sim-path-2l" class="sim-wire-flow" d="M 300 160 C 260 176, 165 174, 145 196" />
+            <path id="sim-path-2r" class="sim-wire-flow" d="M 300 160 C 340 176, 435 174, 455 196" />
+            <path id="sim-path-3l" class="sim-wire-flow" d="M 145 290 C 165 306, 260 304, 300 316" />
+            <path id="sim-path-3r" class="sim-wire-flow" d="M 455 290 C 435 306, 340 304, 300 316" />
+
+            <circle id="sim-pkt-1" class="sim-packet" r="4.5" cx="300" cy="66" />
+            <circle id="sim-pkt-2l" class="sim-packet" r="4.5" cx="300" cy="160" />
+            <circle id="sim-pkt-2r" class="sim-packet sim-packet-amber" r="4.5" cx="300" cy="160" />
+            <circle id="sim-pkt-3l" class="sim-packet sim-packet-emerald" r="4.5" cx="145" cy="290" />
+            <circle id="sim-pkt-3r" class="sim-packet sim-packet-emerald" r="4.5" cx="455" cy="290" />
+          </svg>
+
+          <div id="sim-node-intent" class="sim-node">
+            <div class="lf-node-head">
+              <span class="lf-pill">1 · User Intent</span>
+              <span class="tabular muted">0ms</span>
+            </div>
+            <div class="lf-node-title">"Find why payment PAY-1002 failed &amp; issue refund"</div>
+          </div>
+
+          <div id="sim-node-planner" class="sim-node">
+            <div class="lf-node-head">
+              <span class="lf-pill lf-pill-cobalt">2 · Intent Planner + Policy</span>
+              <span class="mono muted">Cost 1.0</span>
+            </div>
+            <div class="lf-node-title">Weighted Dijkstra Path + Role Scope Check</div>
+          </div>
+
+          <div class="hero-sim-row">
+            <div id="sim-node-step1" class="sim-node">
+              <div class="lf-node-head">
+                <span class="badge badge-succeeded">STEP 1</span>
+                <span class="mono muted">app_action</span>
+              </div>
+              <div class="lf-node-title">Inspect PAY-1002</div>
+              <div class="muted">error_code = insufficient_funds</div>
+            </div>
+
+            <div id="sim-node-gate" class="sim-node">
+              <div class="lf-node-head">
+                <span id="sim-gate-badge" class="approval-tag">Awaiting Sign-Off</span>
+                <span class="mono muted">mutation</span>
+              </div>
+              <div class="lf-node-title">Approval Gate</div>
+              <div id="sim-gate-hint" class="muted">Refund $1,290 -> failed to refunded</div>
+              <div class="sim-gate-actions">
+                <button id="hero-approve-btn" type="button" class="btn-sim-approve">Approve Mutation</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sim-node-verified" class="sim-node">
+            <div class="lf-node-head">
+              <span class="badge badge-succeeded">STATE &amp; EVIDENCE VERIFIED</span>
+              <span class="mono muted">SHA-256 Chain</span>
+            </div>
+            <div class="lf-node-title">Postcondition Passed · Ledger Immutable</div>
+            <code id="sim-verified-hash" class="hero-hash-badge">Pending verification</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow-engine" class="landing-section">
+      <div class="section-intro">
+        <h2>Built for transparent goal execution</h2>
+        <p class="muted">Every step from natural language prompt to verified result is inspectable, editable, and gated by explicit rules.</p>
+      </div>
+
+      <div class="capability-mosaic">
+        <article class="cap-panel cap-wide">
+          <h3>Interactive Flowchart + Editable Step Specs</h3>
+          <p>
+            Every proposed workflow renders immediately as an interconnected flowchart diagram alongside detailed step goals. Switch between flowchart topology, visual step forms, or raw JSON before approving execution.
+          </p>
+        </article>
+
+        <article class="cap-panel">
+          <h3>Smart Domain Clarification</h3>
+          <p>
+            When your request could span multiple sites, BrowserFlow proposes candidate domains with rationale so you pick one or combine several.
+          </p>
+        </article>
+
+        <article class="cap-panel">
+          <h3>Human-in-the-Loop Gates</h3>
+          <p>
+            External form submissions, account actions, and state-mutating operations automatically pause for explicit per-action approval.
+          </p>
+        </article>
+
+        <article class="cap-panel cap-wide">
+          <h3>Real App State Manipulation &amp; Immutable Audit</h3>
+          <p>
+            Combines dynamic internal Action Registry tools with sandboxed local browser execution (<code>browser-use</code>), verifying evidence fields and recording secret-redacted events into SQLite.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section id="architecture" class="landing-cta-band">
+      <div>
+        <h2>Ready to orchestrate real workflows?</h2>
+        <p class="muted">Launch BrowserFlow Studio or inspect the live application state tables.</p>
+      </div>
+      <div class="hero-cta-row">
+        <a href="{{ '/studio' if current_user else '/login?next=/studio' }}" class="btn btn-primary" style="text-decoration:none;">Launch Studio</a>
+        <a href="/demo" class="btn btn-secondary" style="text-decoration:none;">See live app state</a>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/static/spatial-motion.mjs"></script>
+</body>
+</html>
