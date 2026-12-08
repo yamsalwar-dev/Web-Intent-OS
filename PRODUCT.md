@@ -26,7 +26,7 @@ Full-bleed 3-pane studio (`Conversations & Runs` rail, `Conversational Intent Ch
 
 - Must preserve `"BrowserFlow Studio"` heading/title and all API/DOM bindings across `/`, `/login`, `/register`, `/studio`, and `/demo`.
 - Local `.env` credentials management via slide-over Owner Settings drawer; secrets pass through `redact_text` / `redact_data` and never persist to SQLite or audit logs.
-- User accounts use salted `scrypt$32768$` password hashing, `HttpOnly` sessions, `bf_csrf` double-submit CSRF tokens, login throttling, and `token_roles` RBAC authentication.
+- User accounts use salted `scrypt$131072$` password hashing, `HttpOnly` sessions, `bf_csrf` double-submit CSRF tokens, login throttling, and `token_roles` RBAC authentication.
 - No standalone theme-customizer drawer or bypass mechanisms.
 
 ## Brand Commitments

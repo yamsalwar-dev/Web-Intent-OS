@@ -822,7 +822,7 @@ def test_security_hardening_scrypt_rehash_ratelimit_csrf_and_untrusted_page_isol
     app = create_app(settings=cfg, db=db, adapter=FakeBrowserAdapter())
     client = TestClient(app)
 
-    # 1. New user gets parametrized scrypt$32768 hash
+    # 1. New user gets parametrized scrypt$131072 hash
     reg = client.post(
         "/api/auth/register",
         json={"full_name": "Sec Tester", "email": "sec@example.com", "password": "secret-pass-123"},
@@ -830,7 +830,7 @@ def test_security_hardening_scrypt_rehash_ratelimit_csrf_and_untrusted_page_isol
     assert reg.status_code == 200
     with db._lock:
         row = db._conn.execute("SELECT password_hash FROM users WHERE email = 'sec@example.com'").fetchone()
-    assert row["password_hash"].startswith("scrypt$32768$8$1$")
+    assert row["password_hash"].startswith("scrypt$131072$8$1$")
 
     # 2. Legacy salt:hex (n=16384) verifies AND upgrades automatically on login
     salt = secrets.token_bytes(16)
@@ -845,7 +845,7 @@ def test_security_hardening_scrypt_rehash_ratelimit_csrf_and_untrusted_page_isol
     assert db.authenticate_user("legacy@example.com", "legacy-pass-123") is not None
     with db._lock:
         upgraded = db._conn.execute("SELECT password_hash FROM users WHERE email = 'legacy@example.com'").fetchone()
-    assert upgraded["password_hash"].startswith("scrypt$32768$8$1$")
+    assert upgraded["password_hash"].startswith("scrypt$131072$8$1$")
 
     # 3. Bearer token remains CSRF-exempt while cookie-only POST without CSRF fails with 403
     assert client.post("/api/plans", json={"prompt": "Find why payment PAY-1002 failed"}).status_code == 403

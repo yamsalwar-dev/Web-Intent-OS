@@ -53,11 +53,13 @@ export function ResultsPane({
   run,
   onEditWorkflow,
   onAskStep,
+  onFollowUp,
   onToast,
 }: {
   run: RunRecord | null;
   onEditWorkflow: () => void;
   onAskStep: (stepId: string) => void;
+  onFollowUp: (prompt: string) => void;
   onToast: (msg: string) => void;
 }) {
   const qc = useQueryClient();
@@ -135,7 +137,7 @@ export function ResultsPane({
       </div>
 
       {/* Step Results */}
-      {results.map((sr) => (
+      {results.map((sr, stepIndex) => (
         <div
           key={sr.step_id}
           className="rounded-xl border border-slate-900/10 bg-white p-3.5 text-xs shadow-xs"
@@ -214,7 +216,7 @@ export function ResultsPane({
           {sr.status === "failed" && (
             <div className="mt-3 rounded-lg border border-[#F59E0B]/40 bg-[#FFFBEB] p-3">
               <div className="font-semibold text-[#92400E]">
-                Recovery Ladder Options
+                Step {stepIndex + 1} failed: {sr.error || sr.summary || "Execution was not completed"}
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Button
@@ -291,6 +293,27 @@ export function ResultsPane({
               <SafeMarkdown content={run.final_output} />
             </div>
           )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {run.prompt.toLowerCase().includes("payment") && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onFollowUp("Refund this payment")}
+              >
+                Refund this payment
+              </Button>
+            )}
+            {(run.prompt.toLowerCase().includes("report") ||
+              run.prompt.toLowerCase().includes("month")) && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onFollowUp("Export this report")}
+              >
+                Export this report
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

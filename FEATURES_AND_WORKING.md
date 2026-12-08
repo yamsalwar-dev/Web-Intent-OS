@@ -15,7 +15,7 @@ BrowserFlow Studio is an intent-native conversational web and application orches
 | `GET /demo` | `frontend/src/app/demo/page.tsx` | Live Business App State console showing the 7 SQLite business tables (`demo_payments`, `demo_refunds`, `demo_customers`, `demo_products`, `demo_orders`, `demo_invoices`, `demo_reports`), manual record creation, fault-injection controls, and workspace reset. |
 
 ### User Accounts, Security & Tenant Isolation (`app/db.py`, `app/security.py`, `app/main.py`)
-- **Password Storage**: Upgraded salted `hashlib.scrypt` (`scrypt$32768$...` parameters `n=32768, r=8, p=1`) with legacy `scrypt` transparent auto-rehash on successful login and constant-time `hmac.compare_digest` verification.
+- **Password Storage**: Upgraded salted `hashlib.scrypt` (`scrypt$131072$...` parameters `n=131072, r=8, p=1`) with legacy `scrypt` transparent auto-rehash on successful login and constant-time `hmac.compare_digest` verification.
 - **Sessions & CSRF**: Opaque `bfs_...` session tokens in `user_sessions` (SQLite), delivered in an `HttpOnly`, `SameSite=Lax` cookie (`bf_session`) alongside a non-HttpOnly `bf_csrf` double-submit CSRF cookie verified via `X-CSRF-Token` on cookie-authenticated unsafe requests.
 - **Rate Limiting**: In-memory sliding-window throttling on `POST /api/auth/login` returning `429 Too Many Requests` when exceeded.
 - **Per-User Data Isolation**: Authenticated accounts (identified by email actor) receive isolated partitions across chat threads, workflow runs, approvals, audit logs, and seeded 7-table demo business state via composite `(owner_actor, <pk>)` database keys and `require_resource_access`. Static token / `local_owner` mode uses `"workspace"`.
@@ -122,3 +122,9 @@ npm --prefix frontend run build
 .venv\Scripts\mypy app
 .venv\Scripts\pytest -v
 ```
+
+---
+
+## 7. Current Production Boundary
+
+BrowserFlow Studio is strongest as a local, single-node workflow studio. It converts intent into a permission-checked, approval-gated workflow over a SQLite-backed business app, verifies outcomes against actual database state, and records a tamper-evident audit trail. It is not yet production-hardened: it uses a single SQLite instance, has no multi-tenant isolation, relies on in-process rate limiting, and its browser connector depends on the configured LLM provider and on target sites staying stable.

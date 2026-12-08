@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "motion/react";
-import { AlertTriangle, ChevronDown, Code2, GitBranch, Pencil } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Code2, GitBranch, Pencil } from "lucide-react";
 import type { RunRecord, StepExecutionResult, WorkflowPlan, WorkflowStep } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,7 @@ export function FlowchartCanvas({
   isSavingPlan: boolean;
 }) {
   const plan = run.plan;
+  const reduceMotion = useReducedMotion();
   const [selectedStepId, setSelectedStepId] = useState<string | null>(
     plan?.steps?.[0]?.id ?? null
   );
@@ -296,9 +297,29 @@ export function FlowchartCanvas({
             </span>
             <StatusBadge status={run.status} />
           </div>
-          <div className="text-xs font-bold text-[#0B0F19]">
-            Verified Output &amp; Audit Ledger
-          </div>
+          {run.status === "succeeded" ? (
+            <motion.div
+              key={`${run.run_id}-sealed`}
+              initial={reduceMotion ? false : { opacity: 0, y: 4, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25 }}
+              className="flex items-center gap-2 text-xs font-bold text-[#065F46]"
+            >
+              <motion.span
+                initial={reduceMotion ? false : { scale: 0.72, rotate: -12 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 18, delay: 0.08 }}
+                className="inline-flex"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              </motion.span>
+              Evidence sealed
+            </motion.div>
+          ) : (
+            <div className="text-xs font-bold text-[#0B0F19]">
+              Verified Output &amp; Audit Ledger
+            </div>
+          )}
           <div className="mt-0.5 text-[11.5px] text-[#4E596E]">
             {plan.verification.completion_criteria}
           </div>

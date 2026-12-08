@@ -747,7 +747,7 @@ class Database:
     # --- User Authentication & Sessions ---
 
     @staticmethod
-    def _hash_password(password: str, salt: bytes | None = None, *, n: int = 32768, r: int = 8, p: int = 1) -> str:
+    def _hash_password(password: str, salt: bytes | None = None, *, n: int = 131072, r: int = 8, p: int = 1) -> str:
         salt_bytes = salt or secrets.token_bytes(16)
         derived = hashlib.scrypt(
             password.encode("utf-8"),
@@ -755,7 +755,7 @@ class Database:
             n=n,
             r=r,
             p=p,
-            maxmem=64 * 1024 * 1024,
+            maxmem=512 * 1024 * 1024,
         )
         return f"scrypt${n}${r}${p}${salt_bytes.hex()}${derived.hex()}"
 
@@ -775,9 +775,9 @@ class Database:
                     n=n,
                     r=r,
                     p=p,
-                    maxmem=128 * 1024 * 1024,
+                    maxmem=512 * 1024 * 1024,
                 )
-                return hmac.compare_digest(actual, expected), n < 32768
+                return hmac.compare_digest(actual, expected), (n, r, p) != (131072, 8, 1)
             # Legacy salt:digest format (n=16384) -> verify & mark for transparent upgrade
             salt_hex, digest_hex = stored_hash.split(":", 1)
             salt_bytes = bytes.fromhex(salt_hex)

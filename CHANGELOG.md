@@ -14,7 +14,7 @@
 
 ### Production Hardening, Per-User Data Isolation & Dynamic Evaluation
 - Implemented composite `(owner_actor, <pk>)` SQLite tenant isolation across all 7 demo tables (`demo_payments`, `demo_refunds`, `demo_customers`, `demo_products`, `demo_orders`, `demo_invoices`, `demo_reports`), runs, threads, approvals, and audit trails via `require_resource_access`.
-- Upgraded authentication security: `scrypt$32768$` password hashing with transparent legacy rehash, `bf_csrf` double-submit CSRF verification on cookie-authenticated mutations, and login rate limiting (`429`).
+- Upgraded authentication security: `scrypt$131072$` password hashing with transparent legacy rehash, `bf_csrf` double-submit CSRF verification on cookie-authenticated mutations, and login rate limiting (`429`).
 - Added dynamic starter prompts (`GET /api/starters`) grounded in live workspace state and refreshed automatically on run completion and workspace reset.
 - Added offline 42-case evaluation harness (`tests/eval_intents.json` + `tests/test_eval.py`) verifying intent classification, shortest-path graph routing, clarification triggers, RBAC scope enforcement, browser-connector gating, and anti-bypass safety refusals.
 

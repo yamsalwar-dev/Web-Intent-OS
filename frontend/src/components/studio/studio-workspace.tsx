@@ -1107,6 +1107,11 @@ export function StudioWorkspace({
                   setMobilePane("chat");
                   inputRef.current?.focus();
                 }}
+                onFollowUp={(prompt) => {
+                  setChatInput(prompt);
+                  setMobilePane("chat");
+                  inputRef.current?.focus();
+                }}
                 onToast={showToast}
               />
             </TabsContent>
